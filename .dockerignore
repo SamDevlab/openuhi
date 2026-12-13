@@ -1,0 +1,16 @@
+# The packaged CLI needs only project metadata and source.
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!LICENSE
+!src/
+!src/**
+
+**/__pycache__
+**/__pycache__/**
+**/*.pyc
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
