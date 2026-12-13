@@ -1,0 +1,53 @@
+name: Lab OpenUHI container qualification
+on:
+  push:
+    branches: [lab/cp099-docker-qualification]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: c8361a049824b76040758dfa7ec5f974b95f9df6
+          persist-credentials: false
+      - name: Build runtime image
+        run: docker build --tag openuhi:lab .
+      - name: Verify packaged commands offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm --network none openuhi:lab --help
+          docker run --rm --network none openuhi:lab cities | grep -x santiago
+          docker run --rm --network none openuhi:lab connectors | grep -E '^csv '
+          docker run --rm --network none openuhi:lab run --help
+          docker run --rm --network none --entrypoint gdalinfo openuhi:lab --version
+          docker run --rm --network none --entrypoint python openuhi:lab -c 'import os; import openuhi.pipeline; assert os.getuid() == 10001'
+      - name: Write and read a synthetic GeoTIFF in a bind mount
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/openuhi-output"
+          docker run --rm --network none --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP/openuhi-output:/work/output" --entrypoint python openuhi:lab -c 'import numpy as np; import rasterio as r; from rasterio.transform import from_origin; p="/work/output/smoke.tif"; a=np.ones((2,2), dtype="float32"); f=r.open(p,"w",driver="GTiff",width=2,height=2,count=1,dtype="float32",crs="EPSG:32719",transform=from_origin(0,0,30,30)); f.write(a,1); f.close(); f=r.open(p); assert np.array_equal(f.read(1),a); f.close()'
+          test -s "$RUNNER_TEMP/openuhi-output/smoke.tif"
+      - name: Build and inspect the devcontainer
+        run: |
+          docker build -t openuhi-dev:lab .devcontainer
+          docker run --rm --entrypoint gdalinfo openuhi-dev:lab --version
+          docker run --rm --entrypoint python openuhi-dev:lab --version
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: c8361a049824b76040758dfa7ec5f974b95f9df6
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: pip install -e ".[dev]"
+      - run: ruff check src tests
+      - run: pytest -q
