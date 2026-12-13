@@ -1,6 +1,6 @@
 {
   "name": "OpenUHI",
-  "image": "mcr.microsoft.com/devcontainers/python:3.12-bookworm",
+  "build": { "dockerfile": "Dockerfile" },
   "postCreateCommand": "pip install -e '.[dev]' pre-commit && pre-commit install",
   "customizations": {
     "vscode": {
