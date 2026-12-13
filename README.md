@@ -46,6 +46,28 @@ res.cells.query("hotspot").head()   # hot cells with NDVI, green and built fract
 res.save("output")                  # map.html, map.png, cells.geojson, uhi.tif, summary.json
 ```
 
+### Run with Docker
+
+From a local clone, build the CLI image and mount a directory for results:
+
+```bash
+docker build -t openuhi:local .
+docker run --rm openuhi:local cities
+mkdir -p output
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/output:/work/output" openuhi:local run valparaiso
+```
+
+The image runs as a non-root user by default. On Linux, the explicit UID/GID
+above keeps bind-mounted results owned by your host user. On Docker Desktop,
+you can omit `--user` if the shared directory is writable by the container
+user. Mount custom YAML files or input CSVs read-only under `/work` and use
+their container paths. The command still needs network access to fetch
+satellite imagery and (unless disabled) OpenStreetMap data.
+
+The existing Codespaces / VS Code Dev Container includes GDAL command-line
+tools and installs the development dependencies when created.
+
 ## Cities
 
 | City | Country | Mean urban SUHI | Hotspot area | Map | Config |
